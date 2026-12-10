@@ -7,6 +7,7 @@ A Python REST API built with FastAPI for employee management (issue #1).
 - Add, retrieve, list, update, and delete employees
 - Request/response validation with Pydantic
 - Auto-generated API documentation (Swagger UI and ReDoc)
+- Web UI built with Streamlit (`streamlit_app.py`)
 - Unit tests with pytest
 
 ## Setup
@@ -22,6 +23,17 @@ pip install -r requirements.txt
 ```bash
 uvicorn app.main:app --reload
 ```
+
+## Run the UI
+
+With the API running, start the Streamlit UI:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+Then open <http://localhost:8501>. The UI expects the API at
+`http://localhost:8000` (configurable in the sidebar).
 
 ## API documentation
 
