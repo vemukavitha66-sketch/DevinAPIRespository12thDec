@@ -1,5 +1,4 @@
 import httpx
-import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Employee Management", page_icon=":busts_in_silhouette:")
@@ -22,25 +21,36 @@ def fetch_employees() -> list[dict]:
         return []
 
 
-def show_response(response: httpx.Response) -> None:
-    if response.status_code == 422:
-        st.error(f"Validation error: {response.json().get('detail')}")
-    elif response.is_error:
-        st.error(f"API error {response.status_code}: {response.json().get('detail')}")
-    else:
-        st.success("Done!")
+def error_detail(response: httpx.Response) -> str:
+    try:
+        detail = response.json().get("detail")
+    except ValueError:
+        return response.text or "Unknown error"
+    if isinstance(detail, list):
+        return "; ".join(
+            f"{'.'.join(str(p) for p in err.get('loc', []))}: {err.get('msg')}"
+            for err in detail
+        )
+    return str(detail)
 
+
+def show_response(response: httpx.Response) -> bool:
+    if response.is_error:
+        st.error(f"API error {response.status_code}: {error_detail(response)}")
+        return False
+    return True
+
+
+employees = fetch_employees()
 
 list_tab, add_tab, update_tab, delete_tab = st.tabs(
     ["Employees", "Add employee", "Update employee", "Delete employee"]
 )
 
 with list_tab:
-    if st.button("Refresh"):
-        st.rerun()
-    employees = fetch_employees()
+    st.button("Refresh")
     if employees:
-        st.dataframe(pd.DataFrame(employees), use_container_width=True, hide_index=True)
+        st.dataframe(employees, width="stretch", hide_index=True)
     else:
         st.info("No employees found.")
 
@@ -50,7 +60,9 @@ with add_tab:
         email = st.text_input("Email")
         department = st.text_input("Department")
         role = st.text_input("Role")
-        salary = st.number_input("Salary", min_value=0.0, step=1000.0)
+        salary = st.number_input(
+            "Salary", min_value=0.0, step=1000.0, value=50000.0
+        )
         if st.form_submit_button("Add employee"):
             payload = {
                 "name": name,
@@ -60,25 +72,39 @@ with add_tab:
                 "salary": salary,
             }
             try:
-                show_response(api("POST", "/employees", json=payload))
+                if show_response(api("POST", "/employees", json=payload)):
+                    st.toast("Employee added.")
+                    st.rerun()
             except httpx.HTTPError as exc:
                 st.error(f"Could not reach the API: {exc}")
 
 with update_tab:
-    employees = fetch_employees()
     if employees:
         selected = st.selectbox(
             "Employee",
             employees,
             format_func=lambda e: f"{e['id']} — {e['name']}",
         )
+        emp_id = selected["id"]
         with st.form("update_employee"):
-            name = st.text_input("Name", value=selected["name"])
-            email = st.text_input("Email", value=selected["email"])
-            department = st.text_input("Department", value=selected["department"])
-            role = st.text_input("Role", value=selected["role"])
+            name = st.text_input(
+                "Name", value=selected["name"], key=f"name_{emp_id}"
+            )
+            email = st.text_input(
+                "Email", value=selected["email"], key=f"email_{emp_id}"
+            )
+            department = st.text_input(
+                "Department", value=selected["department"], key=f"dept_{emp_id}"
+            )
+            role = st.text_input(
+                "Role", value=selected["role"], key=f"role_{emp_id}"
+            )
             salary = st.number_input(
-                "Salary", min_value=0.0, step=1000.0, value=float(selected["salary"])
+                "Salary",
+                min_value=0.0,
+                step=1000.0,
+                value=float(selected["salary"]),
+                key=f"salary_{emp_id}",
             )
             if st.form_submit_button("Update employee"):
                 payload = {
@@ -89,16 +115,17 @@ with update_tab:
                     "salary": salary,
                 }
                 try:
-                    show_response(
-                        api("PUT", f"/employees/{selected['id']}", json=payload)
-                    )
+                    if show_response(
+                        api("PUT", f"/employees/{emp_id}", json=payload)
+                    ):
+                        st.toast("Employee updated.")
+                        st.rerun()
                 except httpx.HTTPError as exc:
                     st.error(f"Could not reach the API: {exc}")
     else:
         st.info("No employees to update.")
 
 with delete_tab:
-    employees = fetch_employees()
     if employees:
         selected = st.selectbox(
             "Employee to delete",
@@ -109,7 +136,8 @@ with delete_tab:
             try:
                 response = api("DELETE", f"/employees/{selected['id']}")
                 if response.status_code == 204:
-                    st.success(f"Deleted {selected['name']}.")
+                    st.toast(f"Deleted {selected['name']}.")
+                    st.rerun()
                 else:
                     show_response(response)
             except httpx.HTTPError as exc:
