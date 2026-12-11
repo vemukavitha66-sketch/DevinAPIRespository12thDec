@@ -1,14 +1,18 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+
+NonBlankStr = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
 
 
 class EmployeeBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100, examples=["Ada Lovelace"])
-    email: EmailStr = Field(..., examples=["ada@example.com"])
-    department: str = Field(..., min_length=1, max_length=100, examples=["Engineering"])
-    role: str = Field(..., min_length=1, max_length=100, examples=["Software Engineer"])
-    salary: float = Field(..., gt=0, examples=[75000.0])
+    name: NonBlankStr = Field(examples=["Ada Lovelace"])
+    email: EmailStr = Field(examples=["ada@example.com"])
+    department: NonBlankStr = Field(examples=["Engineering"])
+    role: NonBlankStr = Field(examples=["Software Engineer"])
+    salary: float = Field(gt=0, examples=[75000.0])
 
 
 class EmployeeCreate(EmployeeBase):
@@ -16,10 +20,10 @@ class EmployeeCreate(EmployeeBase):
 
 
 class EmployeeUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    name: Optional[NonBlankStr] = None
     email: Optional[EmailStr] = None
-    department: Optional[str] = Field(None, min_length=1, max_length=100)
-    role: Optional[str] = Field(None, min_length=1, max_length=100)
+    department: Optional[NonBlankStr] = None
+    role: Optional[NonBlankStr] = None
     salary: Optional[float] = Field(None, gt=0)
 
 

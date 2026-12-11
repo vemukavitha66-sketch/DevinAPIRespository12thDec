@@ -41,6 +41,21 @@ def show_response(response: httpx.Response) -> bool:
     return True
 
 
+@st.dialog("Confirm deletion")
+def confirm_delete(employee: dict) -> None:
+    st.write(f"Permanently delete **{employee['name']}** ({employee['email']})?")
+    if st.button("Delete", type="primary"):
+        try:
+            response = api("DELETE", f"/employees/{employee['id']}")
+            if response.status_code == 204:
+                st.toast(f"Deleted {employee['name']}.")
+                st.rerun()
+            else:
+                show_response(response)
+        except httpx.HTTPError as exc:
+            st.error(f"Could not reach the API: {exc}")
+
+
 employees = fetch_employees()
 
 list_tab, add_tab, update_tab, delete_tab = st.tabs(
@@ -116,7 +131,7 @@ with update_tab:
                 }
                 try:
                     if show_response(
-                        api("PUT", f"/employees/{emp_id}", json=payload)
+                        api("PATCH", f"/employees/{emp_id}", json=payload)
                     ):
                         st.toast("Employee updated.")
                         st.rerun()
@@ -133,14 +148,6 @@ with delete_tab:
             format_func=lambda e: f"{e['id']} — {e['name']} ({e['email']})",
         )
         if st.button("Delete employee", type="primary"):
-            try:
-                response = api("DELETE", f"/employees/{selected['id']}")
-                if response.status_code == 204:
-                    st.toast(f"Deleted {selected['name']}.")
-                    st.rerun()
-                else:
-                    show_response(response)
-            except httpx.HTTPError as exc:
-                st.error(f"Could not reach the API: {exc}")
+            confirm_delete(selected)
     else:
         st.info("No employees to delete.")

@@ -20,10 +20,12 @@ class EmployeeStore:
             return employee
 
     def get(self, employee_id: int) -> Optional[Employee]:
-        return self._employees.get(employee_id)
+        with self._lock:
+            return self._employees.get(employee_id)
 
     def list(self) -> list[Employee]:
-        return list(self._employees.values())
+        with self._lock:
+            return list(self._employees.values())
 
     def update(self, employee_id: int, data: EmployeeUpdate) -> Optional[Employee]:
         with self._lock:

@@ -76,7 +76,7 @@ def test_list_employees_empty(client):
 
 def test_update_employee(client):
     created = create(client).json()
-    response = client.put(
+    response = client.patch(
         f"/employees/{created['id']}",
         json={"role": "Staff Engineer", "salary": 95000.0},
     )
@@ -88,7 +88,7 @@ def test_update_employee(client):
 
 
 def test_update_employee_not_found(client):
-    response = client.put("/employees/999", json={"role": "Manager"})
+    response = client.patch("/employees/999", json={"role": "Manager"})
     assert response.status_code == 404
 
 
@@ -107,6 +107,7 @@ def test_delete_employee_not_found(client):
     "field,value",
     [
         ("name", ""),
+        ("name", "   "),
         ("email", "not-an-email"),
         ("department", ""),
         ("role", ""),
@@ -128,7 +129,7 @@ def test_create_employee_missing_field_rejected(client):
 
 def test_update_employee_invalid_salary_rejected(client):
     created = create(client).json()
-    response = client.put(f"/employees/{created['id']}", json={"salary": -5})
+    response = client.patch(f"/employees/{created['id']}", json={"salary": -5})
     assert response.status_code == 422
 
 

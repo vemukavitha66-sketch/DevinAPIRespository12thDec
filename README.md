@@ -50,7 +50,7 @@ Once the server is running:
 | POST | `/employees` | Add an employee |
 | GET | `/employees` | List all employees |
 | GET | `/employees/{id}` | Retrieve employee details |
-| PUT | `/employees/{id}` | Update employee information |
+| PATCH | `/employees/{id}` | Update employee information |
 | DELETE | `/employees/{id}` | Delete an employee |
 
 ## Run the tests

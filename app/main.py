@@ -41,7 +41,7 @@ def get_employee(employee_id: int) -> Employee:
     return employee
 
 
-@app.put(
+@app.patch(
     "/employees/{employee_id}",
     response_model=Employee,
     summary="Update employee information",
